@@ -14,12 +14,21 @@ It uses the locally hosted `qwen3:1.7b` model through Ollama. LangChain uses loc
 - Execution-time measurement for framework evaluation.
 - Interactive API documentation through Swagger UI.
 
+## Frameworks
+
+| Framework | Research sources | Endpoint |
+| --- | --- | --- |
+| LangChain | Local documents | `/api/research/langchain` |
+| CrewAI | Serper web search | `/api/research/crewai` |
+| AutoGen | Local documents and Serper web search | `/api/research/autogen` |
+
 ## Requirements
 
 - Python 3.11 (recommended)
 - [uv](https://docs.astral.sh/uv/)
 - [Ollama](https://ollama.com/)
 - `qwen3:1.7b` Ollama model
+- [Bun](https://bun.sh/) or another npm-compatible package manager
 - Serper API key for CrewAI and AutoGen web search
 
 > **Note:** Use Python 3.11 for CrewAI compatibility. Python 3.14 is not currently supported by the CrewAI installation requirements.
@@ -115,6 +124,10 @@ defined.
 
 Do not commit `.env` or expose your API key in source code. Ensure it is included in `.gitignore`.
 
+If you only plan to use LangChain with the bundled documents, a Serper key is
+not required. CrewAI and AutoGen need `SERPER_API_KEY` when their web-search
+tools are used.
+
 ### 6. Start the API
 
 ```bash
@@ -161,14 +174,6 @@ POST /api/research/autogen
 ```
 
 The `question` must contain between 10 and 2,000 characters.
-
-Example:
-
-```bash
-curl -X POST http://localhost:8000/api/research/autogen \
-  -H "Content-Type: application/json" \
-  -d '{"question":"What are the main security challenges in federated learning?"}'
-```
 
 The response includes:
 
@@ -232,6 +237,21 @@ cd frontend
 bun run build
 ```
 
+Run the backend checks from the repository root with the virtual environment
+active:
+
+```bash
+python -m compileall backend
+```
+
+The files in `backend/test/` are framework-specific smoke tests. Run an
+individual test from the repository root when its required services and API
+keys are available, for example:
+
+```bash
+python backend/test/langchain_test.py
+```
+
 
 ## Evaluation Considerations
 
@@ -255,3 +275,15 @@ For a fair comparison, use equivalent research questions, model settings, output
 - The API currently uses permissive CORS settings for local development.
 - Configure `allow_origins` in `backend/main.py` before deployment outside a trusted local environment.
 - Do not expose the local API or Ollama service publicly without appropriate security controls.
+
+## Troubleshooting
+
+- **Ollama is disconnected:** confirm that Ollama is running and that
+  `ollama list` contains `qwen3:1.7b`.
+- **The frontend cannot reach the API:** start Uvicorn on port `8000` and
+  Vite on port `5173`. The Vite development server proxies `/api` requests to
+  the backend.
+- **Web research fails:** check `SERPER_API_KEY` in `backend/.env` and verify
+  that the key has access to the Serper API.
+- **Dependency installation fails:** use Python 3.11 for CrewAI compatibility
+  and install CrewAI separately as shown in the setup steps.

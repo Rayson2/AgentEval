@@ -9,6 +9,7 @@ from langchain_core.messages import (
 
 from core.ollama_client import get_llm
 from tools.research_tools import search_documents
+from prompt_optimizer.prompt_configs import PROMPT_CONFIGS
 
 
 MAX_TOOL_CALLS = 2
@@ -180,6 +181,9 @@ well-reasoned and academically valuable responses.
  /no_think
 """
 
+# Kept as a compatibility export; the prompt store supplies the active version.
+SYSTEM_PROMPT = PROMPT_CONFIGS["langchain"].prompt
+
 
 
 
@@ -204,7 +208,7 @@ def extract_text(response) -> str:
     return ""
 
 
-def generate_from_documents(llm, question: str) -> str:
+def generate_from_documents(llm, question: str, system_prompt: str = SYSTEM_PROMPT) -> str:
     """
     Recovery path used when the model returns no usable response.
     It uses the same agent, model and document search tool.
@@ -241,7 +245,7 @@ Return a complete report, not an empty response.
 """
 
     response = llm.invoke([
-        SystemMessage(content=SYSTEM_PROMPT),
+        SystemMessage(content=system_prompt),
         HumanMessage(content=prompt),
     ])
 
@@ -253,7 +257,7 @@ Return a complete report, not an empty response.
     return result
 
 
-def run_research(question: str) -> str:
+def run_research(question: str, system_prompt: str = SYSTEM_PROMPT) -> str:
     start_time = time.perf_counter()
 
     print("[1/3] Initializing autonomous agent...", flush=True)
@@ -268,7 +272,7 @@ def run_research(question: str) -> str:
     agent_llm = llm.bind_tools(tools)
 
     messages = [
-        SystemMessage(content=SYSTEM_PROMPT),
+        SystemMessage(content=system_prompt),
         HumanMessage(content=question),
     ]
 
@@ -323,7 +327,7 @@ def run_research(question: str) -> str:
 
     # Recover from empty responses or failed tool selection.
     if not final_report:
-        final_report = generate_from_documents(llm, question)
+        final_report = generate_from_documents(llm, question, system_prompt)
 
     elapsed = time.perf_counter() - start_time
 

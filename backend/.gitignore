@@ -50,6 +50,8 @@ coverage.xml
 *.lcov
 .hypothesis/
 .pytest_cache/
+data/evaluations.db
+data/evaluations.db-journal
 cover/
 
 # Translations

@@ -5,6 +5,10 @@ langchain
 langchain-ollama 
 pydantic
 httpx
+python-multipart
 python-dotenv
-autogen-agentchat
-autogen-ext[ollama]
+# Match the AutoGen API used by agents/autogen_agent.py.  The unpinned 0.0.x
+# placeholder releases do not contain autogen_agentchat.agents or the Ollama
+# model client.
+autogen-agentchat==0.7.5
+autogen-ext[ollama]==0.7.5

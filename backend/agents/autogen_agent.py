@@ -2,8 +2,12 @@ import asyncio
 import time
 from typing import Any
 
-from autogen_agentchat.agents import AssistantAgent
-from autogen_ext.models.ollama import OllamaChatCompletionClient
+try:
+    from autogen_agentchat.agents import AssistantAgent
+    from autogen_ext.models.ollama import OllamaChatCompletionClient
+except ModuleNotFoundError:  # Optional framework dependency; fail only when invoked.
+    AssistantAgent = None
+    OllamaChatCompletionClient = None
 from dotenv import load_dotenv
 
 from core.settings import (
@@ -15,22 +19,11 @@ from core.settings import (
 )
 from tools.research_tools import read_document, search_documents
 from tools.websearch_tool import WebSearchSession
+from prompt_optimizer.prompt_configs import PROMPT_CONFIGS
 
 load_dotenv()
 
-SYSTEM_MESSAGE = """
-You are an academic research assistant.
-
-Answer the user's question accurately and directly. Use the local document
-search and document reading tools when stored evidence is relevant. Use the web
-search tool for current, recent, date-specific, or externally verifiable facts.
-You may use both tool groups when useful, but avoid unnecessary calls.
-
-Never invent citations, authors, dates, statistics, URLs, or tool results.
-Distinguish retrieved evidence from your own explanation. If evidence is
-insufficient, say so. Return a complete, focused answer and do not stop in the
-middle of a sentence or section.
-"""
+SYSTEM_MESSAGE = PROMPT_CONFIGS["autogen"].prompt
 
 
 def _search_documents(query: str) -> str:
@@ -61,7 +54,9 @@ def _extract_text(message: Any) -> str:
     return ""
 
 
-async def _run_autogen_research(question: str) -> str:
+async def _run_autogen_research(question: str, system_prompt: str = SYSTEM_MESSAGE) -> str:
+    if AssistantAgent is None or OllamaChatCompletionClient is None:
+        raise RuntimeError("AutoGen dependencies are not installed. Install autogen-agentchat and autogen-ext[ollama].")
     search_session = WebSearchSession()
     model_client = OllamaChatCompletionClient(
         model=MODEL_NAME,
@@ -76,6 +71,8 @@ async def _run_autogen_research(question: str) -> str:
             "temperature": LLM_TEMPERATURE,
             "num_predict": MAX_OUTPUT_TOKENS,
             "num_ctx": CONTEXT_WINDOW_SIZE,
+            # Ollama's native chat option: disable Qwen thinking for every turn.
+            "think": False,
         },
     )
 
@@ -87,7 +84,7 @@ async def _run_autogen_research(question: str) -> str:
             _read_document,
             search_session.search,
         ],
-        system_message=SYSTEM_MESSAGE,
+        system_message=system_prompt,
         max_tool_iterations=3,
         reflect_on_tool_use=True,
     )
@@ -103,13 +100,13 @@ async def _run_autogen_research(question: str) -> str:
         await model_client.close()
 
 
-def run_autogen_research(question: str) -> str:
+def run_autogen_research(question: str, system_prompt: str = SYSTEM_MESSAGE) -> str:
     """Run research with AutoGen and both local and web search tools."""
     start_time = time.perf_counter()
     print("[1/3] Initializing AutoGen research agent...", flush=True)
     print("[2/3] AutoGen agent has document and web search tools.", flush=True)
 
-    report = asyncio.run(_run_autogen_research(question))
+    report = asyncio.run(_run_autogen_research(question, system_prompt))
 
     print(
         f"[3/3] AutoGen execution time: "

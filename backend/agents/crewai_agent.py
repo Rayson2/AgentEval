@@ -9,6 +9,7 @@ from core.settings import (
     OLLAMA_URL,
 )
 from tools.websearch_tool import WebSearchSession, requires_web_search
+from prompt_optimizer.prompt_configs import PROMPT_CONFIGS
 load_dotenv()
 
 # ============================================================
@@ -19,7 +20,7 @@ load_dotenv()
 # CREWAI RESEARCH FUNCTION
 # ============================================================
 
-def run_crewai_research(question: str) -> str:
+def run_crewai_research(question: str, system_prompt: str = PROMPT_CONFIGS["crewai"].prompt) -> str:
 
     start_time = time.perf_counter()
     search_session = WebSearchSession()
@@ -94,6 +95,10 @@ def run_crewai_research(question: str) -> str:
         ),
 
         backstory=(
+            # CrewAI's OpenAI-compatible transport does not accept Ollama's
+            # native `think` request field. Qwen's control token is the safe
+            # provider-neutral way to disable reasoning for this agent.
+            system_prompt + "\n/no_think\n\n"
             "You are an academic research analyst specializing "
             "in computer science, artificial intelligence, "
             "emerging technologies and technical research. "

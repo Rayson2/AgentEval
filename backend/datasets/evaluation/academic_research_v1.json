@@ -1,0 +1,26 @@
+{
+  "id": "academic_research_v1",
+  "version": 1,
+  "questions": [
+    {
+      "id": "fl-security",
+      "question": "What are the main security challenges in federated learning?",
+      "category": "Factual research",
+      "difficulty": "medium",
+      "expected_criteria": [
+        "identify threats",
+        "use evidence"
+      ]
+    },
+    {
+      "id": "privacy-gaps",
+      "question": "What research gaps exist in privacy-preserving machine learning?",
+      "category": "Open-ended research",
+      "difficulty": "hard",
+      "expected_criteria": [
+        "identify gaps",
+        "explain limitations"
+      ]
+    }
+  ]
+}
